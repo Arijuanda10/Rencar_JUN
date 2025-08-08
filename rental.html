@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>RentCar - Sewa Mobil Online</title>
+  <meta name="description" content="Website sewa mobil sederhana (single file). Buat, cari, filter, dan pesan mobil." />
+  <style>
+    /* Reset sederhana */
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%;font-family:Inter,Segoe UI,Roboto,Arial,sans-serif;color:#0f172a;background:#f8fafc}
+    a{color:inherit;text-decoration:none}
+
+    /* Navbar */
+    .nav{background:linear-gradient(90deg,#0ea5a4,#0284c7);color:white;padding:18px 24px;display:flex;align-items:center;justify-content:space-between}
+    .brand{font-weight:700;font-size:20px;display:flex;gap:12px;align-items:center}
+    .brand svg{width:36px;height:36px}
+    .nav .nav-actions{display:flex;gap:12px;align-items:center}
+    .btn{background:white;color:#0f172a;padding:8px 12px;border-radius:10px;font-weight:600;cursor:pointer}
+    .btn.secondary{background:rgba(255,255,255,0.15);color:white;border:1px solid rgba(255,255,255,0.12)}
+
+    /* Hero */
+    .hero{padding:36px 24px;display:grid;grid-template-columns:1fr 420px;gap:24px;align-items:center}
+    .hero h1{font-size:32px;margin-bottom:8px}
+    .hero p{color:#334155}
+    .search-card{background:white;border-radius:12px;padding:18px;box-shadow:0 6px 18px rgba(2,6,23,0.06)}
+    .form-row{display:flex;gap:8px;margin-bottom:8px}
+    .form-row input,.form-row select{flex:1;padding:10px;border-radius:8px;border:1px solid #e6eef8}
+
+    /* Content area */
+    .container{max-width:1200px;margin:18px auto;padding:0 24px}
+    .toolbar{display:flex;justify-content:space-between;align-items:center;margin:12px 0}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
+    .card{background:white;border-radius:12px;padding:12px;box-shadow:0 6px 18px rgba(2,6,23,0.06);display:flex;flex-direction:column}
+    .car-img{height:160px;border-radius:10px;overflow:hidden;margin-bottom:10px}
+    .car-img img{width:100%;height:100%;object-fit:cover;display:block}
+    .car-title{font-weight:700;margin-bottom:6px}
+    .meta{font-size:14px;color:#475569;margin-bottom:8px}
+    .price{margin-top:auto;font-weight:800}
+
+    /* Modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.45);display:none;align-items:center;justify-content:center;padding:20px}
+    .modal{background:white;border-radius:12px;padding:18px;max-width:720px;width:100%;max-height:90vh;overflow:auto}
+    .modal h3{margin-bottom:8px}
+    .row{display:flex;gap:8px}
+
+    /* Booking list */
+    .bookings{background:white;border-radius:12px;padding:12px;box-shadow:0 6px 18px rgba(2,6,23,0.05);margin-top:12px}
+
+    /* Footer */
+    footer{padding:18px 24px;text-align:center;color:#475569}
+
+    /* Responsive */
+    @media(max-width:880px){
+      .hero{grid-template-columns:1fr}
+      .nav{flex-direction:column;gap:12px;align-items:flex-start}
+      .hero h1{font-size:26px}
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="24" height="24" rx="6" fill="white"/><path d="M6 12h12M8 8h8M8 16h8" stroke="#0284c7" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div>
+        <div>RentCar</div>
+        <small style="opacity:.85">Sewa mobil cepat & terpercaya</small>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <button class="btn" id="viewBookingsBtn">Lihat Pesanan</button>
+      <button class="btn secondary" id="openAddCar">Tambah Mobil</button>
+    </div>
+  </header>
+
+  <section class="hero container">
+    <div>
+      <h1>Cari & Sewa Mobil dengan Mudah</h1>
+      <p>Pilih dari ratusan mobil—city car, SUV, MPV, hingga mewah. Filter, lihat detail, dan pesan langsung tanpa ribet.</p>
+
+      <div style="margin-top:18px" class="search-card">
+        <div class="form-row">
+          <input id="q" placeholder="Cari merek, model, atau kata kunci (contoh: Avanza, Toyota)" />
+          <select id="type">
+            <option value="">Semua Tipe</option>
+            <option value="city">City Car</option>
+            <option value="suv">SUV</option>
+            <option value="mpv">MPV</option>
+            <option value="lux">Mewah</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <select id="trans">
+            <option value="">Semua Transmisi</option>
+            <option value="auto">Otomatis</option>
+            <option value="man">Manual</option>
+          </select>
+          <input type="number" id="minSeat" placeholder="Minimal kursi" min="1" />
+        </div>
+        <div class="form-row">
+          <input type="number" id="minPrice" placeholder="Harga min / hari (IDR)" />
+          <input type="number" id="maxPrice" placeholder="Harga max / hari (IDR)" />
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button class="btn" id="clearFilters">Reset</button>
+          <button class="btn" id="applyFilters">Terapkan</button>
+        </div>
+      </div>
+    </div>
+
+    <aside>
+      <div class="search-card">
+        <h3>Ringkasan Cepat</h3>
+        <p class="meta">Fitur yang tersedia:</p>
+        <ul style="margin-left:16px;margin-bottom:8px">
+          <li>Pencarian & filter lengkap</li>
+          <li>Sorting (harga, kursi, rating)</li>
+          <li>Detail mobil + galeri</li>
+          <li>Form pemesanan & simpan ke localStorage</li>
+          <li>Tambah/Edit mobil (sederhana)</li>
+        </ul>
+        <div style="display:flex;gap:8px;justify-content:space-between">
+          <div>
+            <strong id="totalCars">0</strong>
+            <div class="meta">Mobil tersedia</div>
+          </div>
+          <div>
+            <strong id="totalBookings">0</strong>
+            <div class="meta">Pesanan</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <main class="container">
+    <div class="toolbar">
+      <div style="display:flex;gap:8px;align-items:center">
+        <label>Urutkan:</label>
+        <select id="sortBy">
+          <option value="featured">Rekomendasi</option>
+          <option value="priceAsc">Harga Rendah → Tinggi</option>
+          <option value="priceDesc">Harga Tinggi → Rendah</option>
+          <option value="seatsDesc">Kursi Terbanyak</option>
+          <option value="ratingDesc">Rating Tertinggi</option>
+        </select>
+      </div>
+
+      <div class="meta">Menampilkan <span id="shownCount">0</span> mobil</div>
+    </div>
+
+    <section id="cars" class="grid"></section>
+
+    <section class="bookings" id="bookingsSection">
+      <h3>Pesanan Anda</h3>
+      <div id="bookingsList">Belum ada pesanan.</div>
+    </section>
+  </main>
+
+  <footer>
+    &copy; 2025 RentCar — Demo website untuk latihan. Simpan file ini sebagai <strong>rental-website.html</strong> dan buka dengan Notepad lalu jalankan di browser.
+  </footer>
+
+  <!-- Modal: Detail / Booking / Add Car -->
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal" id="modalContent"></div>
+  </div>
+
+  <script>
+    // ------- Sample data (banyak mobil) -------
+    const sampleCars = [
+      {id:1,brand:'Toyota',model:'Avanza',type:'mpv',trans:'man',seats:7,price:350000,rating:4.2,images:['https://images.unsplash.com/photo-1542362567-b07e54358753?auto=format&fit=crop&w=1200&q=60']},
+      {id:2,brand:'Honda',model:'Brio',type:'city',trans:'auto',seats:5,price:250000,rating:4.0,images:['https://images.unsplash.com/photo-1583267745883-5d6d86b3c7b9?auto=format&fit=crop&w=1200&q=60']},
+      {id:3,brand:'Mitsubishi',model:'Pajero',type:'suv',trans:'auto',seats:7,price:800000,rating:4.6,images:['https://images.unsplash.com/photo-1549921296-3cfb1d6a5c6a?auto=format&fit=crop&w=1200&q=60']},
+      {id:4,brand:'Toyota',model:'Fortuner',type:'suv',trans:'auto',seats:7,price:750000,rating:4.5,images:['https://images.unsplash.com/photo-1563729784477-8a5b77b1f2b1?auto=format&fit=crop&w=1200&q=60']},
+      {id:5,brand:'Suzuki',model:'Ertiga',type:'mpv',trans:'man',seats:7,price:330000,rating:4.1,images:['https://images.unsplash.com/photo-1584467735878-8d1b4bc1b4f8?auto=format&fit=crop&w=1200&q=60']},
+      {id:6,brand:'BMW',model:'5 Series',type:'lux',trans:'auto',seats:5,price:2200000,rating:4.8,images:['https://images.unsplash.com/photo-1549923746-c502d488b3ea?auto=format&fit=crop&w=1200&q=60']},
+      {id:7,brand:'Mercedes',model:'E Class',type:'lux',trans:'auto',seats:5,price:2400000,rating:4.9,images:['https://images.unsplash.com/photo-1525609004556-c46c7d6cf023?auto=format&fit=crop&w=1200&q=60']},
+      {id:8,brand:'Daihatsu',model:'Xenia',type:'mpv',trans:'man',seats:7,price:320000,rating:4.0,images:['https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1200&q=60']},
+      {id:9,brand:'Toyota',model:'Yaris',type:'city',trans:'auto',seats:5,price:270000,rating:4.1,images:['https://images.unsplash.com/photo-1525609004556-c46c7d6cf023?auto=format&fit=crop&w=1200&q=60']},
+      {id:10,brand:'Honda',model:'CR-V',type:'suv',trans:'auto',seats:5,price:650000,rating:4.4,images:['https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=60']},
+      {id:11,brand:'Hyundai',model:'Palisade',type:'suv',trans:'auto',seats:8,price:900000,rating:4.3,images:['https://images.unsplash.com/photo-1525609004556-c46c7d6cf023?auto=format&fit=crop&w=1200&q=60']},
+      {id:12,brand:'Nissan',model:'March',type:'city',trans:'man',seats:5,price:230000,rating:3.9,images:['https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1200&q=60']},
+      {id:13,brand:'Kia',model:'Carnival',type:'mpv',trans:'auto',seats:8,price:700000,rating:4.2,images:['https://images.unsplash.com/photo-1541976076758-0b2e64b9a2d6?auto=format&fit=crop&w=1200&q=60']},
+      {id:14,brand:'Tesla',model:'Model 3',type:'lux',trans:'auto',seats:5,price:1800000,rating:4.7,images:['https://images.unsplash.com/photo-1525609004556-c46c7d6cf023?auto=format&fit=crop&w=1200&q=60']},
+      {id:15,brand:'Ford',model:'Everest',type:'suv',trans:'auto',seats:7,price:680000,rating:4.1,images:['https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=1200&q=60']}
+    ];
+
+    // ------- Storage keys -------
+    const CARS_KEY = 'rentcar_cars_v1';
+    const BOOKINGS_KEY = 'rentcar_bookings_v1';
+
+    // ------- Init: load or seed data -------
+    function loadCars(){
+      const raw = localStorage.getItem(CARS_KEY);
+      if(raw) return JSON.parse(raw);
+      localStorage.setItem(CARS_KEY,JSON.stringify(sampleCars));
+      return sampleCars.slice();
+    }
+    function saveCars(cars){localStorage.setItem(CARS_KEY,JSON.stringify(cars));}
+
+    function loadBookings(){
+      const raw = localStorage.getItem(BOOKINGS_KEY);
+      if(!raw) return [];
+      return JSON.parse(raw);
+    }
+    function saveBookings(b){localStorage.setItem(BOOKINGS_KEY,JSON.stringify(b));}
+
+    // ------- App state -------
+    let cars = loadCars();
+    let bookings = loadBookings();
+
+    // ------- Rendering -------
+    const carsEl = document.getElementById('cars');
+    const shownCount = document.getElementById('shownCount');
+    const totalCars = document.getElementById('totalCars');
+    const totalBookings = document.getElementById('totalBookings');
+    const bookingsList = document.getElementById('bookingsList');
+
+    function renderCars(list){
+      carsEl.innerHTML = '';
+      if(!list.length) carsEl.innerHTML = '<div style="grid-column:1/-1;padding:20px;background:white;border-radius:10px;text-align:center">Tidak ada mobil yang cocok.</div>';
+      list.forEach(car=>{
+        const el = document.createElement('article'); el.className='card';
+        el.innerHTML = `
+          <div class="car-img"><img src="${car.images[0]}" alt="${car.brand} ${car.model}"/></div>
+          <div class="car-title">${car.brand} ${car.model} <small style="font-weight:400;color:#64748b">· ${car.type.toUpperCase()}</small></div>
+          <div class="meta">Transmisi: ${car.trans==='auto'?'Otomatis':'Manual'} · Kursi: ${car.seats} · Rating: ${car.rating}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+            <div class="price">Rp ${formatNumber(car.price)}/hari</div>
+            <div style="display:flex;gap:8px">
+              <button class="btn" onclick="openDetails(${car.id})">Detail</button>
+              <button class="btn secondary" onclick="openBooking(${car.id})">Pesan</button>
+            </div>
+          </div>
+        `;
+        carsEl.appendChild(el);
+      });
+      shownCount.textContent = list.length;
+      totalCars.textContent = cars.length;
+    }
+
+    function renderBookings(){
+      if(!bookings.length){
+        bookingsList.innerHTML = 'Belum ada pesanan.';
+        totalBookings.textContent = '0';
+        return;
+      }
+      totalBookings.textContent = bookings.length;
+      bookingsList.innerHTML = '';
+      bookings.forEach(b=>{
+        const car = cars.find(c=>c.id===b.carId) || {brand:'-',model:'-'};
+        const row = document.createElement('div');
+        row.style.padding='8px 0'; row.style.borderBottom='1px solid #eef2f7';
+        row.innerHTML = `<strong>${car.brand} ${car.model}</strong> — <span class="meta">Dari ${b.start} s/d ${b.end} · Rp ${formatNumber(b.total)}</span> <button class="btn" style="margin-left:8px" onclick="cancelBooking(${b.id})">Batal</button>`;
+        bookingsList.appendChild(row);
+      });
+    }
+
+    function formatNumber(n){
+      return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+    }
+
+    // ------- Filters & Sorting -------
+    function getFilters(){
+      return {
+        q:document.getElementById('q').value.trim().toLowerCase(),
+        type:document.getElementById('type').value,
+        trans:document.getElementById('trans').value,
+        minSeat:parseInt(document.getElementById('minSeat').value) || 0,
+        minPrice:parseInt(document.getElementById('minPrice').value) || 0,
+        maxPrice:parseInt(document.getElementById('maxPrice').value) || Infinity,
+        sortBy:document.getElementById('sortBy').value
+      }
+    }
+
+    function applyFilters(){
+      const f = getFilters();
+      let list = cars.filter(c=>{
+        if(f.q){
+          const all = (c.brand+' '+c.model+' '+c.type).toLowerCase();
+          if(!all.includes(f.q)) return false;
+        }
+        if(f.type && c.type!==f.type) return false;
+        if(f.trans && c.trans!==f.trans) return false;
+        if(c.seats < f.minSeat) return false;
+        if(c.price < f.minPrice) return false;
+        if(c.price > f.maxPrice) return false;
+        return true;
+      });
+
+      // sorting
+      if(f.sortBy==='priceAsc') list.sort((a,b)=>a.price-b.price);
+      else if(f.sortBy==='priceDesc') list.sort((a,b)=>b.price-a.price);
+      else if(f.sortBy==='seatsDesc') list.sort((a,b)=>b.seats-b.seats?b.seats-a.seats:0);
+      else if(f.sortBy==='ratingDesc') list.sort((a,b)=>b.rating-a.rating);
+
+      renderCars(list);
+    }
+
+    // ------- Modal helpers -------
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const modalContent = document.getElementById('modalContent');
+    function showModal(html){ modalContent.innerHTML = html; modalBackdrop.style.display='flex'; window.scrollTo(0,0); }
+    function closeModal(){ modalBackdrop.style.display='none'; modalContent.innerHTML=''; }
+    modalBackdrop.addEventListener('click',e=>{ if(e.target===modalBackdrop) closeModal(); });
+
+    // ------- Details & Booking -------
+    window.openDetails = function(id){
+      const car = cars.find(c=>c.id===id);
+      if(!car) return alert('Mobil tidak ditemukan');
+      showModal(`
+        <button onclick="closeModal()" style="float:right" class="btn secondary">Tutup</button>
+        <h3>${car.brand} ${car.model}</h3>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <div style="flex:1;min-width:200px">
+            <img src="${car.images[0]}" style="width:100%;border-radius:8px;max-height:300px;object-fit:cover" />
+          </div>
+          <div style="flex:1;min-width:220px">
+            <p class="meta">Tipe: ${car.type.toUpperCase()} · Transmisi: ${car.trans==='auto'?'Otomatis':'Manual'}</p>
+            <p class="meta">Kursi: ${car.seats} · Rating: ${car.rating}</p>
+            <p style="margin-top:8px">Harga: <strong>Rp ${formatNumber(car.price)}/hari</strong></p>
+            <p style="margin-top:12px">Deskripsi: Mobil terawat, bersih, dan siap dikendarai. Cocok untuk perjalanan kota atau keluarga.</p>
+            <div style="margin-top:12px;display:flex;gap:8px">
+              <button class="btn" onclick="openBooking(${car.id})">Pesan Sekarang</button>
+              <button class="btn secondary" onclick="closeModal()">Tutup</button>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    window.openBooking = function(id){
+      const car = cars.find(c=>c.id===id);
+      if(!car) return alert('Mobil tidak ditemukan');
+      showModal(`
+        <button onclick="closeModal()" style="float:right" class="btn secondary">Tutup</button>
+        <h3>Pesan: ${car.brand} ${car.model}</h3>
+        <form id="bookingForm">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <input required name="name" placeholder="Nama lengkap" />
+            <input required name="phone" placeholder="Nomor telepon" />
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <input type="date" name="start" required />
+            <input type="date" name="end" required />
+          </div>
+          <div style="margin-top:8px">
+            <label>Keterangan (opsional)</label>
+            <textarea name="note" rows="3" style="width:100%;padding:8px;border-radius:8px;border:1px solid #e6eef8"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+            <button class="btn secondary" type="button" onclick="closeModal()">Batal</button>
+            <button class="btn" type="submit">Konfirmasi</button>
+          </div>
+        </form>
+      `);
+
+      document.getElementById('bookingForm').addEventListener('submit',function(e){
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const start = fd.get('start'); const end = fd.get('end');
+        if(new Date(start) > new Date(end)){return alert('Tanggal akhir harus setelah tanggal mulai');}
+        const days = ( (new Date(end) - new Date(start)) / (1000*60*60*24) ) + 1;
+        const total = car.price * days;
+        const b = {id:Date.now(),carId:car.id,name:fd.get('name'),phone:fd.get('phone'),start,end,total,note:fd.get('note')};
+        bookings.push(b); saveBookings(bookings); renderBookings(); closeModal(); alert('Pesanan berhasil disimpan!');
+      });
+    }
+
+    window.cancelBooking = function(id){
+      if(!confirm('Batalkan pesanan ini?')) return;
+      bookings = bookings.filter(b=>b.id!==id); saveBookings(bookings); renderBookings();
+    }
+
+    // ------- Add / Edit car (sederhana) -------
+    document.getElementById('openAddCar').addEventListener('click',()=>{
+      showModal(`
+        <h3>Tambah Mobil Baru</h3>
+        <form id="addCarForm">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <input name="brand" placeholder="Merek" required />
+            <input name="model" placeholder="Model" required />
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <select name="type" required>
+              <option value="city">City Car</option>
+              <option value="mpv">MPV</option>
+              <option value="suv">SUV</option>
+              <option value="lux">Mewah</option>
+            </select>
+            <select name="trans" required>
+              <option value="auto">Otomatis</option>
+              <option value="man">Manual</option>
+            </select>
+            <input type="number" name="seats" placeholder="Kursi" required />
+          </div>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <input name="price" type="number" placeholder="Harga per hari (IDR)" required />
+            <input name="image" placeholder="URL gambar (opsional)" />
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+            <button class="btn secondary" type="button" onclick="closeModal()">Batal</button>
+            <button class="btn" type="submit">Simpan</button>
+          </div>
+        </form>
+      `);
+
+      document.getElementById('addCarForm').addEventListener('submit',function(e){
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const obj = {id:Date.now(),brand:fd.get('brand'),model:fd.get('model'),type:fd.get('type'),trans:fd.get('trans'),seats:parseInt(fd.get('seats'))||4,price:parseInt(fd.get('price'))||300000,rating:4.0,images: [fd.get('image') || 'https://images.unsplash.com/photo-1542362567-b07e54358753?auto=format&fit=crop&w=1200&q=60'] };
+        cars.push(obj); saveCars(cars); applyFilters(); closeModal(); alert('Mobil ditambahkan.');
+      });
+    });
+
+    // ------- Bookings panel view -------
+    document.getElementById('viewBookingsBtn').addEventListener('click',()=>{
+      showModal(`<h3>Pesanan Anda</h3><div style="min-height:120px">${bookings.length? bookings.map(b=>{
+        const car = cars.find(c=>c.id===b.carId) || {};
+        return `<div style=\"padding:8px 0;border-bottom:1px solid #eef2f7\"><strong>${car.brand||'-'} ${car.model||'-'}</strong> — ${b.start} s/d ${b.end} · Rp ${formatNumber(b.total)} <button class=\"btn\" onclick=\"cancelBooking(${b.id})\">Batal</button></div>`
+      }).join('') : 'Belum ada pesanan.'}</div><div style="text-align:right;margin-top:12px"><button class='btn' onclick='closeModal()'>Tutup</button></div>`);
+    });
+
+    // ------- Utility: clear filters -------
+    document.getElementById('clearFilters').addEventListener('click',()=>{
+      document.getElementById('q').value='';document.getElementById('type').value='';document.getElementById('trans').value='';document.getElementById('minSeat').value='';document.getElementById('minPrice').value='';document.getElementById('maxPrice').value='';document.getElementById('sortBy').value='featured';applyFilters();
+    });
+
+    document.getElementById('applyFilters').addEventListener('click',applyFilters);
+    document.getElementById('sortBy').addEventListener('change',applyFilters);
+
+    // initial render
+    renderCars(cars);
+    renderBookings();
+
+    // expose for console debugging
+    window._rentcar = {cars,bookings,applyFilters,saveCars,saveBookings};
+  </script>
+</body>
+</html>
